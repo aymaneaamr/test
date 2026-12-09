@@ -9,9 +9,8 @@ export default function Login({ onLogin }) {
     e.preventDefault();
     // Vérification des identifiants
     if (username.toLowerCase() === "arma" && password === "1234") {
-      // On sauvegarde la session dans le navigateur
       localStorage.setItem("epi_auth", "true");
-      onLogin(); // On prévient l'application que la connexion est réussie
+      onLogin(); // <--- C'est cette ligne qui doit être exécutée
     } else {
       setError("Identifiant ou mot de passe incorrect.");
     }
@@ -27,7 +26,7 @@ export default function Login({ onLogin }) {
         <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
           <input
             type="text"
-            placeholder="Identifiant (ex: arma)"
+            placeholder="Identifiant"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             style={{ padding: "12px", borderRadius: "6px", border: "1px solid #ccc", fontSize: "16px" }}
