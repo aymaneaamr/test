@@ -1,47 +1,51 @@
-import { useState, useEffect } from "react";
-import EpiForm from "./components/EpiForm";
-import EpiTable from "./components/EpiTable";
-import Login from "./components/Login";
-import "./styles.css";
+import { useState } from "react";
 
-export default function App() {
-  const [refresh, setRefresh] = useState(0);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+export default function Login({ onLogin }) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
 
-  // Vérifier si l'utilisateur était déjà connecté (au cas où il rafraîchit la page)
-  useEffect(() => {
-    const authStatus = localStorage.getItem("epi_auth");
-    if (authStatus === "true") {
-      setIsAuthenticated(true);
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    // Vérification des identifiants
+    if (username.toLowerCase() === "arma" && password === "1234") {
+      // On sauvegarde la session dans le navigateur
+      localStorage.setItem("epi_auth", "true");
+      onLogin(); // On prévient l'application que la connexion est réussie
+    } else {
+      setError("Identifiant ou mot de passe incorrect.");
     }
-  }, []);
-
-  // Fonction de déconnexion
-  const handleLogout = () => {
-    localStorage.removeItem("epi_auth");
-    setIsAuthenticated(false);
   };
 
-  // Si pas connecté, on affiche seulement la page de Login
-  if (!isAuthenticated) {
-    return <Login onLogin={() => setIsAuthenticated(true)} />;
-  }
-
-  // Si connecté, on affiche l'application normale
   return (
-    <div className="container">
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-        <div>
-          <h1>🧰 Inventaire des EPI</h1>
-          <p>Gestion des équipements de protection individuelle</p>
-        </div>
-        <button onClick={handleLogout} style={{ background: "#dc2626", color: "white", padding: "8px 15px", border: "none", borderRadius: "5px", cursor: "pointer", fontWeight: "bold" }}>
-          Déconnexion
-        </button>
-      </header>
+    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100vh", backgroundColor: "#f4f6f9" }}>
+      <div style={{ background: "white", padding: "40px", borderRadius: "10px", boxShadow: "0 4px 12px rgba(0,0,0,0.1)", width: "100%", maxWidth: "400px" }}>
+        <h2 style={{ textAlign: "center", marginBottom: "20px", color: "#2563eb" }}>🔒 Connexion</h2>
+        
+        {error && <div style={{ background: "#fee2e2", color: "#dc2626", padding: "10px", borderRadius: "5px", marginBottom: "15px", textAlign: "center", fontSize: "14px" }}>{error}</div>}
 
-      <EpiForm onSaved={() => setRefresh(r => r + 1)} />
-      <EpiTable refresh={refresh} />
+        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
+          <input
+            type="text"
+            placeholder="Identifiant"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            style={{ padding: "12px", borderRadius: "6px", border: "1px solid #ccc", fontSize: "16px" }}
+            required
+          />
+          <input
+            type="password"
+            placeholder="Mot de passe"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            style={{ padding: "12px", borderRadius: "6px", border: "1px solid #ccc", fontSize: "16px" }}
+            required
+          />
+          <button type="submit" style={{ padding: "12px", background: "#2563eb", color: "white", border: "none", borderRadius: "6px", fontSize: "16px", fontWeight: "bold", cursor: "pointer", marginTop: "10px" }}>
+            Se connecter
+          </button>
+        </form>
+      </div>
     </div>
   );
 }
