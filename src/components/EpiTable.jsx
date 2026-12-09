@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
 import { collection, onSnapshot, deleteDoc, doc, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs"; // <-- Nouvelle bibliothèque
 
 export default function EpiTable({ refresh }) {
   const [items, setItems] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
-  
-  // État pour gérer la modification
   const [editingItem, setEditingItem] = useState(null);
   const [editForm, setEditForm] = useState({});
 
@@ -24,42 +22,96 @@ export default function EpiTable({ refresh }) {
     }
   };
 
-  // Ouvrir la fenêtre de modification
   const handleEditClick = (item) => {
     setEditingItem(item.id);
     setEditForm(item);
   };
 
-  // Sauvegarder les modifications
   const handleUpdate = async (e) => {
     e.preventDefault();
     try {
       const itemRef = doc(db, "epi_inventory", editingItem);
-      // On retire l'ID de l'objet avant de sauvegarder
       const { id, ...dataToUpdate } = editForm; 
       await updateDoc(itemRef, dataToUpdate);
-      setEditingItem(null); // Fermer la fenêtre
+      setEditingItem(null);
     } catch (err) {
       alert("Erreur lors de la modification : " + err.message);
     }
   };
 
-  const exportToExcel = () => {
-    const dataToExport = filteredItems.map(item => ({
-      "Nom complet": item.nom_complet,
-      "CIN": item.cin,
-      "Matricule EPI": item.matricule_epi,
-      "Région": item.region,
-      "Préfecture/Province": item.prefecture_province,
-      "Matricule personnel": item.matricule_personnel,
-      "Fonction": item.fonction,
-      "Statut": item.statut,
-    }));
+  // --- NOUVELLE FONCTION EXCEL PRO ---
+  const exportToExcel = async () => {
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet("Inventaire EPI");
 
-    const worksheet = XLSX.utils.json_to_sheet(dataToExport);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Inventaire EPI");
-    XLSX.writeFile(workbook, "Inventaire_EPI.xlsx");
+    // 1. Définir les colonnes et leur largeur
+    worksheet.columns = [
+      { header: "Nom complet", key: "nom_complet", width: 25 },
+      { header: "CIN", key: "cin", width: 15 },
+      { header: "Matricule EPI", key: "matricule_epi", width: 18 },
+      { header: "Région", key: "region", width: 20 },
+      { header: "Préfecture/Province", key: "prefecture_province", width: 25 },
+      { header: "Matricule personnel", key: "matricule_personnel", width: 20 },
+      { header: "Fonction", key: "fonction", width: 20 },
+      { header: "Statut", key: "statut", width: 15 },
+    ];
+
+    // 2. Ajouter les données
+    filteredItems.forEach(item => {
+      worksheet.addRow({
+        nom_complet: item.nom_complet || "",
+        cin: item.cin || "",
+        matricule_epi: item.matricule_epi || "",
+        region: item.region || "",
+        prefecture_province: item.prefecture_province || "",
+        matricule_personnel: item.matricule_personnel || "",
+        fonction: item.fonction || "",
+        statut: item.statut || "Non défini",
+      });
+    });
+
+    // 3. Mise en forme du tableau (Design)
+    // En-têtes
+    const headerRow = worksheet.getRow(1);
+    headerRow.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 12 };
+    headerRow.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF2563EB" }, // Bleu
+    };
+    headerRow.alignment = { vertical: "middle", horizontal: "center" };
+    headerRow.height = 25;
+
+    // Bordures et alignement pour toutes les cellules
+    worksheet.eachRow({ includeEmpty: true }, (row, rowNumber) => {
+      row.eachCell({ includeEmpty: true }, (cell) => {
+        cell.border = {
+          top: { style: "thin", color: { argb: "FFEEEEEE" } },
+          left: { style: "thin", color: { argb: "FFEEEEEE" } },
+          bottom: { style: "thin", color: { argb: "FFEEEEEE" } },
+          right: { style: "thin", color: { argb: "FFEEEEEE" } },
+        };
+        if (rowNumber > 1) {
+          cell.alignment = { vertical: "middle", horizontal: "left" };
+          // Lignes alternées (gris clair)
+          if (rowNumber % 2 === 0) {
+            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } };
+          }
+        }
+      });
+    });
+
+    // 4. Générer le fichier
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    
+    // Téléchargement
+    const url = window.URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "Inventaire_EPI_Pro.xlsx";
+    anchor.click();
+    window.URL.revokeObjectURL(url);
   };
 
   const filteredItems = items.filter((item) => {
@@ -77,7 +129,7 @@ export default function EpiTable({ refresh }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px" }}>
         <h2>📋 Liste des EPI</h2>
         <button onClick={exportToExcel} style={{ background: "#16a34a", color: "white", padding: "10px 15px", border: "none", borderRadius: "5px", cursor: "pointer", fontWeight: "bold" }}>
-          📥 Télécharger Excel
+          📥 Télécharger Excel Pro
         </button>
       </div>
 
@@ -124,11 +176,9 @@ export default function EpiTable({ refresh }) {
                   </span>
                 </td>
                 <td style={{ display: "flex", gap: "5px" }}>
-                  {/* BOUTON MODIFIER */}
                   <button onClick={() => handleEditClick(item)} style={{ background: "#f59e0b", color: "white", padding: "5px 10px", border: "none", borderRadius: "4px", cursor: "pointer" }}>
                     ✏️
                   </button>
-                  {/* BOUTON SUPPRIMER */}
                   <button onClick={() => handleDelete(item.id)} style={{ background: "#dc2626", color: "white", padding: "5px 10px", border: "none", borderRadius: "4px", cursor: "pointer" }}>
                     🗑️
                   </button>
@@ -142,12 +192,8 @@ export default function EpiTable({ refresh }) {
         </table>
       </div>
 
-      {/* FENÊTRE DE MODIFICATION (MODALE) */}
       {editingItem && (
-        <div style={{
-          position: "fixed", top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: "rgba(0,0,0,0.5)", display: "flex", justifyContent: "center", alignItems: "center", zIndex: 1000
-        }}>
+        <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.5)", display: "flex", justifyContent: "center", alignItems: "center", zIndex: 1000 }}>
           <div style={{ background: "white", padding: "20px", borderRadius: "8px", width: "90%", maxWidth: "600px" }}>
             <h3 style={{ marginTop: 0 }}>Modifier l'EPI</h3>
             <form onSubmit={handleUpdate} className="grid">
