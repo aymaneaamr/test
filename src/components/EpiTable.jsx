@@ -27,10 +27,9 @@ export default function EpiTable({ refresh }) {
             <th>Nom complet</th>
             <th>CIN</th>
             <th>Matricule EPI</th>
-            <th>Arrondissement</th>
-            <th>Préfecture</th>
+            <th>Région</th>
+            <th>Préfecture/Province</th>
             <th>Matricule personnel</th>
-            <th>Photo</th>
             <th>Action</th>
           </tr>
         </thead>
@@ -40,21 +39,18 @@ export default function EpiTable({ refresh }) {
               <td>{item.nom_complet}</td>
               <td>{item.cin}</td>
               <td>{item.matricule_epi}</td>
-              <td>{item.arrondissement}</td>
-              <td>{item.prefecture}</td>
+              <td>{item.region}</td>
+              <td>{item.prefecture_province}</td>
               <td>{item.matricule_personnel}</td>
               <td>
-                {item.photo_epi_url
-                  ? <img src={item.photo_epi_url} alt="EPI" width="60" />
-                  : "—"}
-              </td>
-              <td>
-                <button onClick={() => handleDelete(item.id)}>🗑️</button>
+                <button onClick={() => handleDelete(item.id)} style={{ background: "#dc2626", padding: "5px 10px" }}>
+                  🗑️
+                </button>
               </td>
             </tr>
           ))}
           {items.length === 0 && (
-            <tr><td colSpan="8" style={{ textAlign: "center" }}>Aucun enregistrement</td></tr>
+            <tr><td colSpan="7" style={{ textAlign: "center" }}>Aucun enregistrement</td></tr>
           )}
         </tbody>
       </table>
