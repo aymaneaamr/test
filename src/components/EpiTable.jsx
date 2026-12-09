@@ -11,6 +11,7 @@ export default function EpiTable({ refresh }) {
   const [filterFonction, setFilterFonction] = useState("");
   const [filterRegion, setFilterRegion] = useState("");
   const [filterPrefecture, setFilterPrefecture] = useState("");
+  const [filterStatut, setFilterStatut] = useState(""); // Nouvel état pour le statut
 
   const [editingItem, setEditingItem] = useState(null);
   const [editForm, setEditForm] = useState({});
@@ -110,28 +111,26 @@ export default function EpiTable({ refresh }) {
     window.URL.revokeObjectURL(url);
   };
 
-  // Liste prédéfinie pour les fonctions (doit correspondre à EpiForm)
   const fonctionsList = ["Chef d'équipe", "Chargeur", "Chauffeur", "Balayeur", "Agent"];
+  const statutsList = ["ARMA", "Intérimaire"];
 
   // Logique de filtrage combinée
   const filteredItems = items.filter((item) => {
     const search = searchTerm.toLowerCase();
     
-    // 1. Recherche texte
     const matchSearch = 
       (item.nom_complet && item.nom_complet.toLowerCase().includes(search)) ||
       (item.cin && item.cin.toLowerCase().includes(search)) ||
       (item.matricule_personnel && item.matricule_personnel.toLowerCase().includes(search));
       
-    // 2. Filtres
     const matchFonction = filterFonction ? item.fonction === filterFonction : true;
     const matchRegion = filterRegion ? item.region === filterRegion : true;
     const matchPrefecture = filterPrefecture ? item.prefecture_province === filterPrefecture : true;
+    const matchStatut = filterStatut ? item.statut === filterStatut : true; // Nouveau filtre
 
-    return matchSearch && matchFonction && matchRegion && matchPrefecture;
+    return matchSearch && matchFonction && matchRegion && matchPrefecture && matchStatut;
   });
 
-  // Récupérer les régions et préfectures uniques depuis la BDD
   const uniqueRegions = [...new Set(items.map(i => i.region).filter(Boolean))];
   const uniquePrefectures = [...new Set(items.map(i => i.prefecture_province).filter(Boolean))];
 
@@ -162,6 +161,11 @@ export default function EpiTable({ refresh }) {
           {fonctionsList.map(f => <option key={f} value={f}>{f}</option>)}
         </select>
 
+        <select value={filterStatut} onChange={(e) => setFilterStatut(e.target.value)} style={{ flex: "1 1 120px", padding: "10px", borderRadius: "5px", border: "1px solid #ccc" }}>
+          <option value="">Tous les statuts</option>
+          {statutsList.map(s => <option key={s} value={s}>{s}</option>)}
+        </select>
+
         <select value={filterRegion} onChange={(e) => setFilterRegion(e.target.value)} style={{ flex: "1 1 150px", padding: "10px", borderRadius: "5px", border: "1px solid #ccc" }}>
           <option value="">Toutes les régions</option>
           {uniqueRegions.map(r => <option key={r} value={r}>{r}</option>)}
@@ -173,9 +177,9 @@ export default function EpiTable({ refresh }) {
         </select>
 
         {/* Bouton pour réinitialiser les filtres */}
-        {(searchTerm || filterFonction || filterRegion || filterPrefecture) && (
+        {(searchTerm || filterFonction || filterRegion || filterPrefecture || filterStatut) && (
           <button 
-            onClick={() => { setSearchTerm(""); setFilterFonction(""); setFilterRegion(""); setFilterPrefecture(""); }}
+            onClick={() => { setSearchTerm(""); setFilterFonction(""); setFilterRegion(""); setFilterPrefecture(""); setFilterStatut(""); }}
             style={{ padding: "10px", borderRadius: "5px", border: "1px solid #ccc", background: "#f3f4f6", cursor: "pointer" }}
           >
             ❌ Effacer
