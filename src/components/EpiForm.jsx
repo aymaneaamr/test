@@ -54,8 +54,8 @@ export default function EpiForm({ onSaved }) {
   const pointures = Array.from({ length: 11 }, (_, i) => 35 + i);
   const tailles = ["S", "M", "L", "XL", "XXL", "XXXL"];
   
-  // Nouvelle liste des fonctions
-  const fonctions = ["Chef d'équipe", "Chargeur", "Chauffeur", "Balayeur", "Agent"];
+  // Liste mise à jour avec vos nouvelles fonctions
+  const fonctions = ["Chef d'équipe", "Chef secteur", "Chargeur", "Chauffeur", "Balayeur", "Agent", "Soudeur", "Mécanicien", "Tôlier"];
 
   return (
     <form className="epi-form" onSubmit={handleSubmit}>
@@ -68,7 +68,6 @@ export default function EpiForm({ onSaved }) {
         <input name="prefecture_province" placeholder="Préfecture / Province" value={form.prefecture_province} onChange={handleChange} required />
         <input name="matricule_personnel" placeholder="Matricule personnel" value={form.matricule_personnel} onChange={handleChange} required />
         
-        {/* Fonction en menu déroulant */}
         <select name="fonction" value={form.fonction} onChange={handleChange} style={{ padding: "10px", border: "1px solid #ccc", borderRadius: "6px", fontSize: "14px" }} required>
           <option value="">Sélectionner une fonction</option>
           {fonctions.map(f => <option key={f} value={f}>{f}</option>)}
