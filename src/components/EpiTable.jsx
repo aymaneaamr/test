@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { collection, onSnapshot, deleteDoc, doc } from "firebase/firestore";
 import { db } from "../firebase";
+import * as XLSX from "xlsx"; // <-- Import pour Excel
 
 export default function EpiTable({ refresh }) {
   const [items, setItems] = useState([]);
+  const [searchTerm, setSearchTerm] = useState(""); // <-- État pour la recherche
 
   useEffect(() => {
     const unsub = onSnapshot(collection(db, "epi_inventory"), (snap) => {
@@ -18,9 +20,59 @@ export default function EpiTable({ refresh }) {
     }
   };
 
+  // Fonction pour télécharger en Excel
+  const exportToExcel = () => {
+    // On prépare les données (on retire l'ID interne de Firebase pour faire plus propre)
+    const dataToExport = filteredItems.map(item => ({
+      "Nom complet": item.nom_complet,
+      "CIN": item.cin,
+      "Matricule EPI": item.matricule_epi,
+      "Région": item.region,
+      "Préfecture/Province": item.prefecture_province,
+      "Matricule personnel": item.matricule_personnel
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Inventaire EPI");
+    
+    // Génère et télécharge le fichier
+    XLSX.writeFile(workbook, "Inventaire_EPI.xlsx");
+  };
+
+  // Filtrage des données selon la recherche
+  const filteredItems = items.filter((item) => {
+    const search = searchTerm.toLowerCase();
+    return (
+      (item.nom_complet && item.nom_complet.toLowerCase().includes(search)) ||
+      (item.cin && item.cin.toLowerCase().includes(search)) ||
+      (item.matricule_personnel && item.matricule_personnel.toLowerCase().includes(search))
+    );
+  });
+
   return (
     <div className="epi-table">
-      <h2>📋 Liste des EPI</h2>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px" }}>
+        <h2>📋 Liste des EPI</h2>
+        
+        {/* Bouton Excel */}
+        <button 
+          onClick={exportToExcel} 
+          style={{ background: "#16a34a", color: "white", padding: "10px 15px", border: "none", borderRadius: "5px", cursor: "pointer", fontWeight: "bold" }}
+        >
+          📥 Télécharger Excel
+        </button>
+      </div>
+
+      {/* Barre de recherche */}
+      <input
+        type="text"
+        placeholder="🔍 Rechercher par nom, CIN ou matricule personnel..."
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+        style={{ width: "100%", padding: "10px", marginBottom: "15px", borderRadius: "5px", border: "1px solid #ccc" }}
+      />
+
       <table>
         <thead>
           <tr>
@@ -34,7 +86,7 @@ export default function EpiTable({ refresh }) {
           </tr>
         </thead>
         <tbody>
-          {items.map(item => (
+          {filteredItems.map(item => (
             <tr key={item.id}>
               <td>{item.nom_complet}</td>
               <td>{item.cin}</td>
@@ -43,14 +95,14 @@ export default function EpiTable({ refresh }) {
               <td>{item.prefecture_province}</td>
               <td>{item.matricule_personnel}</td>
               <td>
-                <button onClick={() => handleDelete(item.id)} style={{ background: "#dc2626", padding: "5px 10px" }}>
+                <button onClick={() => handleDelete(item.id)} style={{ background: "#dc2626", color: "white", padding: "5px 10px", border: "none", borderRadius: "4px", cursor: "pointer" }}>
                   🗑️
                 </button>
               </td>
             </tr>
           ))}
-          {items.length === 0 && (
-            <tr><td colSpan="7" style={{ textAlign: "center" }}>Aucun enregistrement</td></tr>
+          {filteredItems.length === 0 && (
+            <tr><td colSpan="7" style={{ textAlign: "center", padding: "20px" }}>Aucun résultat trouvé</td></tr>
           )}
         </tbody>
       </table>
