@@ -10,6 +10,8 @@ export default function EpiForm({ onSaved }) {
     region: "",
     prefecture_province: "",
     matricule_personnel: "",
+    fonction: "", // <-- Nouveau champ
+    statut: "ARMA", // <-- Nouveau champ avec valeur par défaut
   });
   const [loading, setLoading] = useState(false);
 
@@ -22,13 +24,11 @@ export default function EpiForm({ onSaved }) {
     setLoading(true);
 
     try {
-      // Enregistrer uniquement le texte dans Firestore
       await addDoc(collection(db, "epi_inventory"), {
         ...form,
         created_at: new Date(),
       });
 
-      // Réinitialiser le formulaire
       setForm({
         nom_complet: "",
         cin: "",
@@ -36,6 +36,8 @@ export default function EpiForm({ onSaved }) {
         region: "",
         prefecture_province: "",
         matricule_personnel: "",
+        fonction: "",
+        statut: "ARMA",
       });
       onSaved?.();
     } catch (err) {
@@ -55,6 +57,13 @@ export default function EpiForm({ onSaved }) {
         <input name="region" placeholder="Région (ex: Casablanca-Settat)" value={form.region} onChange={handleChange} required />
         <input name="prefecture_province" placeholder="Préfecture / Province" value={form.prefecture_province} onChange={handleChange} required />
         <input name="matricule_personnel" placeholder="Matricule personnel" value={form.matricule_personnel} onChange={handleChange} required />
+        
+        {/* NOUVEAUX CHAMPS */}
+        <input name="fonction" placeholder="Fonction (ex: Agent de sécurité)" value={form.fonction} onChange={handleChange} required />
+        <select name="statut" value={form.statut} onChange={handleChange} style={{ padding: "10px", border: "1px solid #ccc", borderRadius: "6px", fontSize: "14px" }}>
+          <option value="ARMA">ARMA</option>
+          <option value="Intérimaire">Intérimaire</option>
+        </select>
       </div>
       <button type="submit" disabled={loading}>
         {loading ? "Enregistrement..." : "Enregistrer"}
