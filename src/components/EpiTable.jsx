@@ -7,11 +7,10 @@ export default function EpiTable({ refresh }) {
   const [items, setItems] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   
-  // Filtres
   const [filterFonction, setFilterFonction] = useState("");
+  const [filterStatut, setFilterStatut] = useState("");
   const [filterRegion, setFilterRegion] = useState("");
   const [filterPrefecture, setFilterPrefecture] = useState("");
-  const [filterStatut, setFilterStatut] = useState(""); // Nouvel état pour le statut
 
   const [editingItem, setEditingItem] = useState(null);
   const [editForm, setEditForm] = useState({});
@@ -111,10 +110,10 @@ export default function EpiTable({ refresh }) {
     window.URL.revokeObjectURL(url);
   };
 
-  const fonctionsList = ["Chef d'équipe", "Chargeur", "Chauffeur", "Balayeur", "Agent"];
+  // Liste mise à jour
+  const fonctionsList = ["Chef d'équipe", "Chef secteur", "Chargeur", "Chauffeur", "Balayeur", "Agent", "Soudeur", "Mécanicien", "Tôlier"];
   const statutsList = ["ARMA", "Intérimaire"];
 
-  // Logique de filtrage combinée
   const filteredItems = items.filter((item) => {
     const search = searchTerm.toLowerCase();
     
@@ -124,11 +123,11 @@ export default function EpiTable({ refresh }) {
       (item.matricule_personnel && item.matricule_personnel.toLowerCase().includes(search));
       
     const matchFonction = filterFonction ? item.fonction === filterFonction : true;
+    const matchStatut = filterStatut ? item.statut === filterStatut : true;
     const matchRegion = filterRegion ? item.region === filterRegion : true;
     const matchPrefecture = filterPrefecture ? item.prefecture_province === filterPrefecture : true;
-    const matchStatut = filterStatut ? item.statut === filterStatut : true; // Nouveau filtre
 
-    return matchSearch && matchFonction && matchRegion && matchPrefecture && matchStatut;
+    return matchSearch && matchFonction && matchStatut && matchRegion && matchPrefecture;
   });
 
   const uniqueRegions = [...new Set(items.map(i => i.region).filter(Boolean))];
@@ -146,8 +145,7 @@ export default function EpiTable({ refresh }) {
         </button>
       </div>
 
-      {/* BARRE DE RECHERCHE ET FILTRES */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginBottom: "15px" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginBottom: "15px", alignItems: "center" }}>
         <input
           type="text"
           placeholder="🔍 Rechercher par nom, CIN..."
@@ -176,11 +174,20 @@ export default function EpiTable({ refresh }) {
           {uniquePrefectures.map(p => <option key={p} value={p}>{p}</option>)}
         </select>
 
-        {/* Bouton pour réinitialiser les filtres */}
+        {/* BOUTON EFFACER - COULEUR ROUGE VIF */}
         {(searchTerm || filterFonction || filterRegion || filterPrefecture || filterStatut) && (
           <button 
-            onClick={() => { setSearchTerm(""); setFilterFonction(""); setFilterRegion(""); setFilterPrefecture(""); setFilterStatut(""); }}
-            style={{ padding: "10px", borderRadius: "5px", border: "1px solid #ccc", background: "#f3f4f6", cursor: "pointer" }}
+            onClick={() => { setSearchTerm(""); setFilterFonction(""); setFilterStatut(""); setFilterRegion(""); setFilterPrefecture(""); }}
+            style={{ 
+              padding: "10px 15px", 
+              borderRadius: "5px", 
+              border: "none", 
+              background: "#dc2626", // Rouge vif
+              color: "white",        // Texte blanc
+              cursor: "pointer", 
+              fontWeight: "bold",
+              fontSize: "14px"
+            }}
           >
             ❌ Effacer
           </button>
