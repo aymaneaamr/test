@@ -6,6 +6,12 @@ import ExcelJS from "exceljs";
 export default function EpiTable({ refresh }) {
   const [items, setItems] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
+  
+  // Nouveaux états pour les filtres
+  const [filterFonction, setFilterFonction] = useState("");
+  const [filterRegion, setFilterRegion] = useState("");
+  const [filterPrefecture, setFilterPrefecture] = useState("");
+
   const [editingItem, setEditingItem] = useState(null);
   const [editForm, setEditForm] = useState({});
 
@@ -39,7 +45,6 @@ export default function EpiTable({ refresh }) {
     }
   };
 
-  // --- EXCEL PRO AVEC NOUVELLES COLONNES ---
   const exportToExcel = async () => {
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet("Inventaire EPI");
@@ -53,8 +58,8 @@ export default function EpiTable({ refresh }) {
       { header: "Matricule personnel", key: "matricule_personnel", width: 20 },
       { header: "Fonction", key: "fonction", width: 20 },
       { header: "Statut", key: "statut", width: 15 },
-      { header: "Pointure", key: "pointure", width: 10 }, // <-- Nouveau
-      { header: "Taille", key: "taille", width: 10 },     // <-- Nouveau
+      { header: "Pointure", key: "pointure", width: 10 },
+      { header: "Taille", key: "taille", width: 10 },
     ];
 
     filteredItems.forEach(item => {
@@ -72,7 +77,6 @@ export default function EpiTable({ refresh }) {
       });
     });
 
-    // Design
     const headerRow = worksheet.getRow(1);
     headerRow.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 12 };
     headerRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2563EB" } };
@@ -106,18 +110,32 @@ export default function EpiTable({ refresh }) {
     window.URL.revokeObjectURL(url);
   };
 
+  // LOGIQUE DE FILTRAGE (Recherche + Filtres déroulants)
   const filteredItems = items.filter((item) => {
     const search = searchTerm.toLowerCase();
-    return (
+    
+    // Vérification de la recherche textuelle
+    const matchSearch = 
       (item.nom_complet && item.nom_complet.toLowerCase().includes(search)) ||
       (item.cin && item.cin.toLowerCase().includes(search)) ||
-      (item.matricule_personnel && item.matricule_personnel.toLowerCase().includes(search)) ||
-      (item.fonction && item.fonction.toLowerCase().includes(search))
-    );
+      (item.matricule_personnel && item.matricule_personnel.toLowerCase().includes(search));
+      
+    // Vérification des menus déroulants
+    const matchFonction = filterFonction ? item.fonction === filterFonction : true;
+    const matchRegion = filterRegion ? item.region === filterRegion : true;
+    const matchPrefecture = filterPrefecture ? item.prefecture_province === filterPrefecture : true;
+
+    return matchSearch && matchFonction && matchRegion && matchPrefecture;
   });
+
+  // Extraire les valeurs uniques pour les filtres
+  const uniqueFonctions = [...new Set(items.map(i => i.fonction).filter(Boolean))];
+  const uniqueRegions = [...new Set(items.map(i => i.region).filter(Boolean))];
+  const uniquePrefectures = [...new Set(items.map(i => i.prefecture_province).filter(Boolean))];
 
   const pointures = Array.from({ length: 11 }, (_, i) => 35 + i);
   const tailles = ["S", "M", "L", "XL", "XXL", "XXXL"];
+  const fonctions = ["Chef d'équipe", "Chargeur", "Chauffeur", "Balayeur", "Agent"];
 
   return (
     <div className="epi-table">
@@ -128,13 +146,31 @@ export default function EpiTable({ refresh }) {
         </button>
       </div>
 
-      <input
-        type="text"
-        placeholder="🔍 Rechercher par nom, CIN, matricule ou fonction..."
-        value={searchTerm}
-        onChange={(e) => setSearchTerm(e.target.value)}
-        style={{ width: "100%", padding: "10px", marginBottom: "15px", borderRadius: "5px", border: "1px solid #ccc" }}
-      />
+      {/* ZONE DE RECHERCHE ET FILTRES */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginBottom: "15px" }}>
+        <input
+          type="text"
+          placeholder="🔍 Rechercher par nom, CIN ou matricule..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          style={{ flex: "1 1 200px", padding: "10px", borderRadius: "5px", border: "1px solid #ccc" }}
+        />
+        
+        <select value={filterFonction} onChange={(e) => setFilterFonction(e.target.value)} style={{ flex: "1 1 150px", padding: "10px", borderRadius: "5px", border: "1px solid #ccc" }}>
+          <option value="">Toutes les fonctions</option>
+          {uniqueFonctions.map(f => <option key={f} value={f}>{f}</option>)}
+        </select>
+
+        <select value={filterRegion} onChange={(e) => setFilterRegion(e.target.value)} style={{ flex: "1 1 150px", padding: "10px", borderRadius: "5px", border: "1px solid #ccc" }}>
+          <option value="">Toutes les régions</option>
+          {uniqueRegions.map(r => <option key={r} value={r}>{r}</option>)}
+        </select>
+
+        <select value={filterPrefecture} onChange={(e) => setFilterPrefecture(e.target.value)} style={{ flex: "1 1 150px", padding: "10px", borderRadius: "5px", border: "1px solid #ccc" }}>
+          <option value="">Toutes les préfectures</option>
+          {uniquePrefectures.map(p => <option key={p} value={p}>{p}</option>)}
+        </select>
+      </div>
 
       <div style={{ overflowX: "auto" }}>
         <table>
@@ -148,8 +184,8 @@ export default function EpiTable({ refresh }) {
               <th>Matricule personnel</th>
               <th>Fonction</th>
               <th>Statut</th>
-              <th>Pointure</th> {/* <-- Nouveau */}
-              <th>Taille</th>   {/* <-- Nouveau */}
+              <th>Pointure</th>
+              <th>Taille</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -202,13 +238,17 @@ export default function EpiTable({ refresh }) {
               <input name="region" value={editForm.region || ""} onChange={(e) => setEditForm({...editForm, region: e.target.value})} required />
               <input name="prefecture_province" value={editForm.prefecture_province || ""} onChange={(e) => setEditForm({...editForm, prefecture_province: e.target.value})} required />
               <input name="matricule_personnel" value={editForm.matricule_personnel || ""} onChange={(e) => setEditForm({...editForm, matricule_personnel: e.target.value})} required />
-              <input name="fonction" value={editForm.fonction || ""} onChange={(e) => setEditForm({...editForm, fonction: e.target.value})} required />
+              
+              <select name="fonction" value={editForm.fonction || ""} onChange={(e) => setEditForm({...editForm, fonction: e.target.value})} style={{ padding: "10px", borderRadius: "6px", border: "1px solid #ccc" }} required>
+                <option value="">Sélectionner une fonction</option>
+                {fonctions.map(f => <option key={f} value={f}>{f}</option>)}
+              </select>
+
               <select name="statut" value={editForm.statut || "ARMA"} onChange={(e) => setEditForm({...editForm, statut: e.target.value})} style={{ padding: "10px", borderRadius: "6px", border: "1px solid #ccc" }}>
                 <option value="ARMA">ARMA</option>
                 <option value="Intérimaire">Intérimaire</option>
               </select>
 
-              {/* NOUVEAUX CHAMPS DANS LA MODALE */}
               <select name="pointure" value={editForm.pointure || ""} onChange={(e) => setEditForm({...editForm, pointure: e.target.value})} style={{ padding: "10px", borderRadius: "6px", border: "1px solid #ccc" }} required>
                 <option value="">Pointure</option>
                 {pointures.map(p => <option key={p} value={p}>{p}</option>)}
