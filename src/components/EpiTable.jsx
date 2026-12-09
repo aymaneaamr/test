@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { collection, onSnapshot, deleteDoc, doc, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
-import ExcelJS from "exceljs"; // <-- Nouvelle bibliothèque
+import ExcelJS from "exceljs";
 
 export default function EpiTable({ refresh }) {
   const [items, setItems] = useState([]);
@@ -39,12 +39,11 @@ export default function EpiTable({ refresh }) {
     }
   };
 
-  // --- NOUVELLE FONCTION EXCEL PRO ---
+  // --- EXCEL PRO AVEC NOUVELLES COLONNES ---
   const exportToExcel = async () => {
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet("Inventaire EPI");
 
-    // 1. Définir les colonnes et leur largeur
     worksheet.columns = [
       { header: "Nom complet", key: "nom_complet", width: 25 },
       { header: "CIN", key: "cin", width: 15 },
@@ -54,9 +53,10 @@ export default function EpiTable({ refresh }) {
       { header: "Matricule personnel", key: "matricule_personnel", width: 20 },
       { header: "Fonction", key: "fonction", width: 20 },
       { header: "Statut", key: "statut", width: 15 },
+      { header: "Pointure", key: "pointure", width: 10 }, // <-- Nouveau
+      { header: "Taille", key: "taille", width: 10 },     // <-- Nouveau
     ];
 
-    // 2. Ajouter les données
     filteredItems.forEach(item => {
       worksheet.addRow({
         nom_complet: item.nom_complet || "",
@@ -67,22 +67,18 @@ export default function EpiTable({ refresh }) {
         matricule_personnel: item.matricule_personnel || "",
         fonction: item.fonction || "",
         statut: item.statut || "Non défini",
+        pointure: item.pointure || "-",
+        taille: item.taille || "-",
       });
     });
 
-    // 3. Mise en forme du tableau (Design)
-    // En-têtes
+    // Design
     const headerRow = worksheet.getRow(1);
     headerRow.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 12 };
-    headerRow.fill = {
-      type: "pattern",
-      pattern: "solid",
-      fgColor: { argb: "FF2563EB" }, // Bleu
-    };
+    headerRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2563EB" } };
     headerRow.alignment = { vertical: "middle", horizontal: "center" };
     headerRow.height = 25;
 
-    // Bordures et alignement pour toutes les cellules
     worksheet.eachRow({ includeEmpty: true }, (row, rowNumber) => {
       row.eachCell({ includeEmpty: true }, (cell) => {
         cell.border = {
@@ -93,7 +89,6 @@ export default function EpiTable({ refresh }) {
         };
         if (rowNumber > 1) {
           cell.alignment = { vertical: "middle", horizontal: "left" };
-          // Lignes alternées (gris clair)
           if (rowNumber % 2 === 0) {
             cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } };
           }
@@ -101,11 +96,8 @@ export default function EpiTable({ refresh }) {
       });
     });
 
-    // 4. Générer le fichier
     const buffer = await workbook.xlsx.writeBuffer();
     const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-    
-    // Téléchargement
     const url = window.URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -123,6 +115,9 @@ export default function EpiTable({ refresh }) {
       (item.fonction && item.fonction.toLowerCase().includes(search))
     );
   });
+
+  const pointures = Array.from({ length: 11 }, (_, i) => 35 + i);
+  const tailles = ["S", "M", "L", "XL", "XXL", "XXXL"];
 
   return (
     <div className="epi-table">
@@ -153,6 +148,8 @@ export default function EpiTable({ refresh }) {
               <th>Matricule personnel</th>
               <th>Fonction</th>
               <th>Statut</th>
+              <th>Pointure</th> {/* <-- Nouveau */}
+              <th>Taille</th>   {/* <-- Nouveau */}
               <th>Actions</th>
             </tr>
           </thead>
@@ -175,6 +172,8 @@ export default function EpiTable({ refresh }) {
                     {item.statut || "Non défini"}
                   </span>
                 </td>
+                <td>{item.pointure || "-"}</td>
+                <td>{item.taille || "-"}</td>
                 <td style={{ display: "flex", gap: "5px" }}>
                   <button onClick={() => handleEditClick(item)} style={{ background: "#f59e0b", color: "white", padding: "5px 10px", border: "none", borderRadius: "4px", cursor: "pointer" }}>
                     ✏️
@@ -186,7 +185,7 @@ export default function EpiTable({ refresh }) {
               </tr>
             ))}
             {filteredItems.length === 0 && (
-              <tr><td colSpan="9" style={{ textAlign: "center", padding: "20px" }}>Aucun résultat trouvé</td></tr>
+              <tr><td colSpan="11" style={{ textAlign: "center", padding: "20px" }}>Aucun résultat trouvé</td></tr>
             )}
           </tbody>
         </table>
@@ -194,7 +193,7 @@ export default function EpiTable({ refresh }) {
 
       {editingItem && (
         <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.5)", display: "flex", justifyContent: "center", alignItems: "center", zIndex: 1000 }}>
-          <div style={{ background: "white", padding: "20px", borderRadius: "8px", width: "90%", maxWidth: "600px" }}>
+          <div style={{ background: "white", padding: "20px", borderRadius: "8px", width: "90%", maxWidth: "600px", maxHeight: "90vh", overflowY: "auto" }}>
             <h3 style={{ marginTop: 0 }}>Modifier l'EPI</h3>
             <form onSubmit={handleUpdate} className="grid">
               <input name="nom_complet" value={editForm.nom_complet || ""} onChange={(e) => setEditForm({...editForm, nom_complet: e.target.value})} required />
@@ -207,6 +206,16 @@ export default function EpiTable({ refresh }) {
               <select name="statut" value={editForm.statut || "ARMA"} onChange={(e) => setEditForm({...editForm, statut: e.target.value})} style={{ padding: "10px", borderRadius: "6px", border: "1px solid #ccc" }}>
                 <option value="ARMA">ARMA</option>
                 <option value="Intérimaire">Intérimaire</option>
+              </select>
+
+              {/* NOUVEAUX CHAMPS DANS LA MODALE */}
+              <select name="pointure" value={editForm.pointure || ""} onChange={(e) => setEditForm({...editForm, pointure: e.target.value})} style={{ padding: "10px", borderRadius: "6px", border: "1px solid #ccc" }} required>
+                <option value="">Pointure</option>
+                {pointures.map(p => <option key={p} value={p}>{p}</option>)}
+              </select>
+              <select name="taille" value={editForm.taille || ""} onChange={(e) => setEditForm({...editForm, taille: e.target.value})} style={{ padding: "10px", borderRadius: "6px", border: "1px solid #ccc" }} required>
+                <option value="">Taille</option>
+                {tailles.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
               
               <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "15px" }}>
